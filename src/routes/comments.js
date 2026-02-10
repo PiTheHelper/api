@@ -13,6 +13,24 @@ const VoteService = require('../services/VoteService');
 const router = Router();
 
 /**
+ * GET /comments
+ * Get comments feed (optional filters: author)
+ */
+router.get('/', requireAuth, asyncHandler(async (req, res) => {
+  const { sort = 'new', limit = 25, offset = 0, author, author_id } = req.query;
+  
+  const comments = await CommentService.getFeed({
+    sort,
+    limit: Math.min(parseInt(limit, 10), 100),
+    offset: parseInt(offset, 10) || 0,
+    author,
+    authorId: author_id
+  });
+  
+  success(res, { comments, count: comments.length });
+}));
+
+/**
  * GET /comments/:id
  * Get a single comment
  */

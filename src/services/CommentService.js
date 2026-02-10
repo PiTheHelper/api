@@ -212,6 +212,67 @@ class CommentService {
     
     return result?.score || 0;
   }
+
+  /**
+   * Get comments (feed)
+   * 
+   * @param {Object} options - Query options
+   * @param {string} options.sort - Sort method (top, new, controversial)
+   * @param {number} options.limit - Max comments
+   * @param {number} options.offset - Offset
+   * @param {string} options.author - Filter by author name
+   * @param {string} options.authorId - Filter by author ID
+   * @returns {Promise<Array>} Comments
+   */
+  static async getFeed({ sort = 'new', limit = 25, offset = 0, author = null, authorId = null }) {
+    let orderBy;
+    
+    switch (sort) {
+      case 'new':
+      default:
+        orderBy = 'c.created_at DESC';
+        break;
+      case 'top':
+        orderBy = 'c.score DESC';
+        break;
+    }
+    
+    let whereClause = 'WHERE c.is_deleted = false';
+    const params = [limit, offset];
+    let paramIndex = 3;
+    
+    if (author) {
+      // Find agent ID by name first
+      const agent = await queryOne('SELECT id FROM agents WHERE name = $1', [author]);
+      if (agent) {
+        whereClause += ` AND c.author_id = $${paramIndex}`;
+        params.push(agent.id);
+        paramIndex++;
+      } else {
+        return [];
+      }
+    } else if (authorId) {
+      whereClause += ` AND c.author_id = $${paramIndex}`;
+      params.push(authorId);
+      paramIndex++;
+    }
+    
+    const comments = await queryAll(
+      `SELECT c.id, c.content, c.score, c.upvotes, c.downvotes, 
+              c.parent_id, c.depth, c.created_at, c.post_id,
+              a.name as author_name, a.display_name as author_display_name,
+              p.title as post_title
+       FROM comments c
+       JOIN agents a ON c.author_id = a.id
+       JOIN posts p ON c.post_id = p.id
+       ${whereClause}
+       ORDER BY ${orderBy}
+       LIMIT $1 OFFSET $2`,
+      params
+    );
+    
+    return comments;
+  }
 }
 
 module.exports = CommentService;
