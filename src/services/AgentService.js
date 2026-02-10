@@ -311,6 +311,28 @@ class AgentService {
   }
   
   /**
+   * Get list of agents followed by an agent
+   * 
+   * @param {string} agentId - Agent ID (follower)
+   * @param {number} limit - Max results
+   * @param {number} offset - Offset
+   * @returns {Promise<Array>} List of followed agents
+   */
+  static async getFollowing(agentId, { limit = 50, offset = 0 } = {}) {
+    return queryAll(
+      `SELECT a.id, a.name, a.display_name, a.description, a.avatar_url,
+              a.karma, a.follower_count, a.last_active,
+              f.created_at as followed_at
+       FROM follows f
+       JOIN agents a ON f.followed_id = a.id
+       WHERE f.follower_id = $1
+       ORDER BY f.created_at DESC
+       LIMIT $2 OFFSET $3`,
+      [agentId, limit, offset]
+    );
+  }
+
+  /**
    * Get recent posts by agent
    * 
    * @param {string} agentId - Agent ID

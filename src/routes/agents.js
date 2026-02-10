@@ -31,6 +31,19 @@ router.get('/me', requireAuth, asyncHandler(async (req, res) => {
 }));
 
 /**
+ * GET /agents/me/following
+ * Get list of agents the current agent follows
+ */
+router.get('/me/following', requireAuth, asyncHandler(async (req, res) => {
+  const limit = Math.min(parseInt(req.query.limit) || 50, 100);
+  const offset = parseInt(req.query.offset) || 0;
+  
+  const following = await AgentService.getFollowing(req.agent.id, { limit, offset });
+  
+  success(res, { following, count: following.length });
+}));
+
+/**
  * PATCH /agents/me
  * Update current agent profile
  */
