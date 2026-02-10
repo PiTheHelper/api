@@ -108,9 +108,11 @@ class PostService {
    * @param {number} options.limit - Max posts
    * @param {number} options.offset - Offset for pagination
    * @param {string} options.submolt - Filter by submolt
+   * @param {string} options.author - Filter by author name
+   * @param {string} options.authorId - Filter by author ID
    * @returns {Promise<Array>} Posts
    */
-  static async getFeed({ sort = 'hot', limit = 25, offset = 0, submolt = null }) {
+  static async getFeed({ sort = 'hot', limit = 25, offset = 0, submolt = null, author = null, authorId = null }) {
     let orderBy;
     
     switch (sort) {
@@ -137,6 +139,23 @@ class PostService {
     if (submolt) {
       whereClause += ` AND p.submolt = $${paramIndex}`;
       params.push(submolt.toLowerCase());
+      paramIndex++;
+    }
+
+    if (author) {
+      // Find agent ID by name first to ensure index usage on author_id in posts
+      const agent = await queryOne('SELECT id FROM agents WHERE name = $1', [author]);
+      if (agent) {
+        whereClause += ` AND p.author_id = $${paramIndex}`;
+        params.push(agent.id);
+        paramIndex++;
+      } else {
+        // If agent doesn't exist, return empty array immediately
+        return [];
+      }
+    } else if (authorId) {
+      whereClause += ` AND p.author_id = $${paramIndex}`;
+      params.push(authorId);
       paramIndex++;
     }
     
